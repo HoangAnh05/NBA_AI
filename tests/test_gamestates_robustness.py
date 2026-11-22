@@ -123,6 +123,47 @@ def test_stats_endpoint_data():
     print("✓ Stats endpoint data parsing works")
 
 
+def test_stats_endpoint_trailing_instant_replay_is_final():
+    """Completed stats-feed games can end with replay after the period-end action."""
+    games_info = {
+        "0022600045": {
+            "home": "CLE",
+            "away": "IND",
+            "date_time_utc": "2026-11-21T00:30:00Z",
+            "status": 3,
+            "pbp_logs": [
+                {
+                    "actionId": 510,
+                    "period": 4,
+                    "clock": "PT00M00.00S",
+                    "scoreHome": "128",
+                    "scoreAway": "119",
+                    "actionType": "period",
+                    "subType": "end",
+                    "description": "End of 4th Period",
+                },
+                {
+                    "actionId": 511,
+                    "period": 4,
+                    "clock": "PT00M00.00S",
+                    "scoreHome": "128",
+                    "scoreAway": "119",
+                    "actionType": "Instant Replay",
+                    "subType": "Ruling Stands",
+                    "description": "Instant Replay",
+                },
+            ],
+        }
+    }
+
+    result = create_game_states(games_info)
+    states = result["0022600045"]
+
+    assert sum(state["is_final_state"] for state in states) == 1
+    assert states[0]["is_final_state"]
+    assert not states[-1]["is_final_state"]
+
+
 def test_missing_fields():
     """Test parsing with missing optional fields."""
     games_info = {

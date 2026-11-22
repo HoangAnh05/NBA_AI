@@ -122,6 +122,30 @@ def create_game_states(games_info):
             game_states[game_id] = []
             players = {"home": {}, "away": {}}
 
+            def is_final_action(row, i):
+                if row.get("actionType") == "game" and row.get("subType") == "end":
+                    return True
+                if not game_is_complete or row.get("subType") != "end":
+                    return False
+                if int(row.get("period", 1)) < 4:
+                    return False
+
+                trailing_logs = logs[i + 1 :]
+                if any(
+                    trailing.get("actionType") not in ("Instant Replay", "")
+                    for trailing in trailing_logs
+                ):
+                    return False
+
+                return True
+
+            def stats_row_is_final(row, i, home_score, away_score):
+                if not is_final_action(row, i):
+                    return False
+                if row.get("actionType") == "game":
+                    return True
+                return home_score != away_score
+
             # Check if the first log has orderNumber to decide which logic to use
             if "orderNumber" in logs[0]:
                 # Logic for logs from the live endpoint (includes orderNumber)
@@ -146,23 +170,11 @@ def create_game_states(games_info):
                                 points = int(row["pointsTotal"])
                                 players[team][player_id]["points"] = points
 
-                    # Only mark as final if this is the last play AND it's a 'Game End'
-                    # action, or the game is already known to be complete and the feed
-                    # ends with a Q4+ period-end action (stats endpoint omits game/end).
-                    # This prevents marking in-progress games as final.
-                    is_final = i == len(logs) - 1 and (
-                        (
-                            row.get("actionType") == "game"
-                            and row.get("subType") == "end"
+                    is_final = is_final_action(row, i)
+                    if row.get("actionType") != "game":
+                        is_final = is_final and (
+                            row.get("scoreHome") != row.get("scoreAway")
                         )
-                        or (
-                            game_is_complete
-                            and row.get("subType") == "end"
-                            and int(row.get("period", 1)) >= 4
-                            # tied: overtime rows not in the feed yet
-                            and row.get("scoreHome") != row.get("scoreAway")
-                        )
-                    )
 
                     # Get scores with defaults to handle missing values
                     home_score = int(row.get("scoreHome", 0))
@@ -235,21 +247,8 @@ def create_game_states(games_info):
                         "away_score": current_away_score,
                         "total": current_home_score + current_away_score,
                         "home_margin": current_home_score - current_away_score,
-                        "is_final_state": (
-                            i == len(logs) - 1
-                            and (
-                                (
-                                    row.get("actionType") == "game"
-                                    and row.get("subType") == "end"
-                                )
-                                or (
-                                    game_is_complete
-                                    and row.get("subType") == "end"
-                                    and int(row.get("period", 1)) >= 4
-                                    # tied: overtime rows not in the feed yet
-                                    and current_home_score != current_away_score
-                                )
-                            )
+                        "is_final_state": stats_row_is_final(
+                            row, i, current_home_score, current_away_score
                         ),
                         "players_data": deepcopy(players),
                     }
