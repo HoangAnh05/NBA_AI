@@ -18,12 +18,12 @@
   },
   "cutoff_date": null,
   "metrics": {
-    "home_mae": 9.836,
-    "away_mae": 10.095,
-    "avg_score_mae": 9.966,
-    "spread_mae": 12.605,
-    "win_accuracy": 0.6149,
-    "n_samples": 444
+    "home_mae": 9.751,
+    "away_mae": 9.821,
+    "avg_score_mae": 9.786,
+    "spread_mae": 12.448,
+    "win_accuracy": 0.6224,
+    "n_samples": 527
   },
   "hyperparameters": {
     "alpha": 300.0,
@@ -79,5 +79,5 @@
     "pi_rating_diff",
     "pi_rating_form_diff_10g"
   ],
-  "created_at": "2026-12-02T11:53:22.825928"
+  "created_at": "2026-12-17T11:06:06.631330"
 }
